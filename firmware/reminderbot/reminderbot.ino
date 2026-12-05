@@ -833,7 +833,57 @@ void maintainWiFi() {
 // =================================================
 // FIREBASE NOTE FETCHING
 // =================================================
+String idToken = "";
+unsigned long tokenObtainedAt = 0;
+const unsigned long TOKEN_LIFETIME_MS = 50UL * 60UL * 1000UL;   // tokens last 60 min
 
+bool signInBot() {
+
+  WiFiClientSecure client;
+  client.setInsecure();
+
+  HTTPClient https;
+  https.setTimeout(7000);
+
+  String url =
+    String("https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=") +
+    FIREBASE_API_KEY;
+
+  if (!https.begin(client, url)) return false;
+
+  https.addHeader("Content-Type", "application/json");
+
+  DynamicJsonDocument req(512);
+  req["email"] = BOT_EMAIL;
+  req["password"] = BOT_PASSWORD;
+  req["returnSecureToken"] = true;
+
+  String body;
+  serializeJson(req, body);
+
+  int code = https.POST(body);
+
+  if (code != HTTP_CODE_OK) {
+    Serial.print("Bot sign-in HTTP error: ");
+    Serial.println(code);
+    https.end();
+    return false;
+  }
+
+  String payload = https.getString();
+  https.end();
+
+  DynamicJsonDocument res(6144);
+
+  if (deserializeJson(res, payload)) return false;
+
+  idToken = res["idToken"].as<String>();
+  tokenObtainedAt = millis();
+
+  Serial.println("Bot signed in");
+
+  return idToken.length() > 0;
+}
 bool fetchNotes() {
 
   // Downloading blocks the loop, so never drive during it
@@ -849,6 +899,13 @@ bool fetchNotes() {
   }
 
   showMessage("Notes", "Refreshing...");
+    // Sign in (or renew the token) before reading the database
+  if (idToken.length() == 0 || millis() - tokenObtainedAt > TOKEN_LIFETIME_MS) {
+    if (!signInBot()) {
+      showMessage("Sign-in failed", "Check bot login");
+      return false;
+    }
+  }
 
   WiFiClientSecure client;
 
@@ -860,7 +917,9 @@ bool fetchNotes() {
 
   https.setTimeout(7000);
 
-  if (!https.begin(client, FIREBASE_URL)) {
+  String notesUrl = String(FIREBASE_URL) + "?auth=" + idToken;
+
+  if (!https.begin(client, notesUrl)) {
 
     Serial.println("HTTPS connection failed");
 
@@ -874,6 +933,7 @@ bool fetchNotes() {
   int httpCode = https.GET();
 
   if (httpCode != HTTP_CODE_OK) {
+        if (httpCode == 401 || httpCode == 403) idToken = "";   // sign in again next time
 
     Serial.print("HTTP error: ");
     Serial.println(httpCode);
