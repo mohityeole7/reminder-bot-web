@@ -5,11 +5,11 @@ counts down to deadlines, and can be driven from your phone.
 
 
 
-![Reminder Bot and its web app](images/bot-and-app.jpg)
+![Reminder Bot and its web app](images/bot-and-app.jpeg)
 
 | Notes on the bot | Drive from your phone |
 |---|---|
-| ![Bot showing a note](images/bot-note.jpg) | ![Control tab](images/bot-control.jpg) |
+| ![Bot showing a note](images/bot-note.jpeg) | ![Control tab](images/bot-control.jpeg) |
 
 
 
