@@ -630,7 +630,8 @@ showBrowserNotification("Reminder", message);
 
 setInterval(checkScheduledReminders, 5000);
 
-if (firebaseReady) {
+function startNotesListener() {
+  notesRef.off();
   notesRef.on("value", snap => {
     const val = snap.val(); const notes = [];
     if (val) Object.keys(val).forEach(k => notes.push({id:k, ...val[k]}));
@@ -668,7 +669,8 @@ function renderRoutine(items) {
     row.append(check, text, delBtn); routineList.appendChild(row);
   });
 }
-if (firebaseReady) {
+function startRoutineListener() {
+  routineRef.off();
   routineRef.on("value", snap => {
     const val = snap.val(); const items = [];
     if (val) Object.keys(val).forEach(k => items.push({id:k, ...val[k]}));
@@ -789,7 +791,40 @@ setInterval(() => {
   if (changed) saveAlarms(alarms);
 }, 5000);
 
-// ---------- Drive controls ----------
+// ---------- Sign-in ----------
+const loginModal = document.getElementById("login-modal");
+const loginStatus = document.getElementById("login-status");
+
+if (firebaseReady) {
+  firebase.auth().onAuthStateChanged(user => {
+    if (user) {
+      loginModal.classList.remove("open");
+      startNotesListener();
+      startRoutineListener();
+    } else {
+      notesRef.off();
+      routineRef.off();
+      loginModal.classList.add("open");
+    }
+  });
+}
+
+document.getElementById("login-btn").addEventListener("click", async () => {
+  const email = document.getElementById("login-email").value.trim();
+  const password = document.getElementById("login-password").value;
+  loginStatus.textContent = "";
+  try {
+    await firebase.auth().signInWithEmailAndPassword(email, password);
+  } catch (error) {
+    console.error(error);
+    loginStatus.textContent = "Sign-in failed. Check email and password.";
+  }
+});
+document.getElementById("login-password").addEventListener("keydown", e => {
+  if (e.key === "Enter") document.getElementById("login-btn").click();
+});
+  
+  // ---------- Drive controls ----------
 const botIpInput = document.getElementById("bot-ip-input");
 const driveStatus = document.getElementById("drive-status");
 try { const savedIp = localStorage.getItem("bot-ip"); if (savedIp) botIpInput.value = savedIp; } catch {}
