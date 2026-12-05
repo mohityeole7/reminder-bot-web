@@ -4,12 +4,11 @@ A small desk robot that shows your reminders on an OLED face, tells the time,
 counts down to deadlines, and can be driven from your phone.
 
 
-
-![Reminder Bot and its web app](images/bot-and-app.jpeg)
+![Reminder Bot and its web app](reminderbot_image/bot-and-app.jpeg)
 
 | Notes on the bot | Drive from your phone |
 |---|---|
-| ![Bot showing a note](images/bot-note.jpeg) | ![Control tab](images/bot-control.jpeg) |
+| ![Bot showing a note](reminderbot_image/bot-note.jpeg) | ![Control tab](reminderbot_image/bot-control.jpeg) |
 
 
 
